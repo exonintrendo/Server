@@ -986,6 +986,8 @@ void SharedDatabase::LoadItems(void *data, uint32 size, int32 items, uint32 max_
 		// Unique Identifier
 		item.ID = e.id;
 
+		item.OriginalID = item.ID;
+
 		// Minimum Status
 		item.MinStatus = static_cast<uint8>(e.minstatus);
 
@@ -1252,6 +1254,12 @@ void SharedDatabase::LoadItems(void *data, uint32 size, int32 items, uint32 max_
 		strn0cpy(item.CharmFile, e.charmfile.c_str(), sizeof(item.CharmFile));
 		strn0cpy(item.Filename, e.filename.c_str(), sizeof(item.Filename));
 		item.ScriptFileID = e.scriptfileid;
+
+		if (RuleB(Custom, PowerSourceItemUpgrade)) {
+			if (item.Slots > 0 && item.Classes > 0 && item.ID < 2000000 && !item.Stackable) {
+				item.Slots |= 2097152;
+			}
+		}
 
 		try {
 			hash.insert(item.ID, item);

@@ -361,6 +361,8 @@ namespace EQ
 		uint8	MinStatus {};
 		char	Comment[255] {};
 
+		uint32  OriginalID {};
+
 		// Packet based fields
 		uint8	ItemClass {};		// Item Type: 0=common, 1=container, 2=book
 		char	Name[64] {};		// Name

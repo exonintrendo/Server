@@ -153,6 +153,12 @@ namespace EQ
 		bool IsWeapon() const;
 		bool IsAmmo() const;
 
+		const int  GetItemTier() const;
+		const int  GetBaseID() const;
+		const int  GetOriginalID() const;
+		ItemInstance* GetUpgrade(SharedDatabase &database);
+		ItemInstance* GetMaxUpgrade(SharedDatabase &database);
+
 		// Accessors
 		const uint32 GetID() const { return ((m_item) ? m_item->ID : 0); }
 		const uint32 GetItemScriptID() const { return ((m_item) ? m_item->ScriptFileID : 0); }
@@ -303,6 +309,7 @@ namespace EQ
 		int GetItemSpellDamage(bool augments = false) const;
 		int GetItemClairvoyance(bool augments = false) const;
 		int GetItemSkillsStat(EQ::skills::SkillType skill, bool augments = false) const;
+		int GetItemSlots(bool augments = false) const;
 		uint32 GetItemGuildFavor() const;
 		std::vector<uint32> GetAugmentIDs() const;
 		std::vector<std::string> GetAugmentNames() const;

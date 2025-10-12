@@ -761,6 +761,13 @@ public:
 	void SetEbonCrystals(uint32 value);
 	void SendCrystalCounts();
 
+	float GetItemStatValue(const EQ::ItemData* item);
+	float GetBaseExpValueForKill(int conlevel, int tier, EQ::ItemInstance* upgrade_item);
+	bool AddItemExperience(EQ::ItemInstance* item, int conlevel);
+	// bool ConsumeItemOnCursor();
+	// bool ConsumeUnspentAA();
+	void EjectItemFromSlot(int16 slot_id);
+
 	uint64 GetExperienceForKill(Mob *against);
 	void AddEXP(ExpSource exp_source, uint64 in_add_exp, uint8 conlevel = 0xFF, bool resexp = false, NPC* npc = nullptr);
 	uint64 CalcEXP(uint8 conlevel = 0xFF, bool ignore_mods = false);

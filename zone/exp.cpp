@@ -497,9 +497,315 @@ void Client::CalculateExp(uint64 in_add_exp, uint64 &add_exp, uint64 &add_aaxp, 
 	add_exp = GetEXP() + add_exp;
 }
 
+void Client::EjectItemFromSlot(int16 slot_id) {
+	const EQ::ItemInstance* pop_item = m_inv.PopItem(slot_id);
+	if (pop_item) {
+		database.SaveInventory(CharacterID(), NULL, slot_id);
+		DeleteItemInInventory(slot_id, 0, true, true);
+		PushItemOnCursor(*pop_item, true);
+	}
+}
+
+float Client::GetItemStatValue(const EQ::ItemData* item) {
+	if (!item) {
+		return 0.0f;
+	}
+
+	float return_value = 0.0f;
+
+	if (item->ID % 1000000 == 150000) {
+		return 5.0f;
+	}
+
+	return_value += item->HP   / 5.0f;
+	return_value += item->Mana / 5.0f;
+
+	if (item->Delay > 0) {
+		float dps = static_cast<float>(item->Damage) / static_cast<float>(item->Delay);
+		return_value += dps * 10.0f;
+	}
+
+	return_value += item->AStr;
+	return_value += item->ASta;
+	return_value += item->ADex;
+	return_value += item->AAgi;
+	return_value += item->AInt;
+	return_value += item->AWis;
+
+	return_value += item->MR;
+	return_value += item->FR;
+	return_value += item->CR;
+	return_value += item->DR;
+	return_value += item->PR;
+
+	return_value += 2 * item->HeroicStr;
+	return_value += 2 * item->HeroicSta;
+	return_value += 2 * item->HeroicAgi;
+	return_value += 2 * item->HeroicDex;
+	return_value += 2 * item->HeroicWis;
+	return_value += 2 * item->HeroicInt;
+	return_value += 2 * item->HeroicCha;
+
+	return_value += 2 * item->HeroicMR;
+	return_value += 2 * item->HeroicFR;
+	return_value += 2 * item->HeroicCR;
+	return_value += 2 * item->HeroicDR;
+	return_value += 2 * item->HeroicPR;
+
+	return_value += 5 * item->HealAmt;
+	return_value += 5 * item->SpellDmg;
+
+	if (item->Click.Effect > 0) return_value  += 25;
+	if (item->Worn.Effect  > 0)  return_value += 25;
+	if (item->Focus.Effect > 0) return_value  += 25;
+
+	if (item->ItemType == EQ::item::ItemTypeAugmentation) {
+		return_value *= 5;
+	}
+
+	if (item->BagSlots > 0) {
+		return_value = item->BagSlots * item->BagWR * item->BagSize;
+	}
+
+	return_value = std::max(1.0f, return_value);
+
+	return return_value;
+}
+
+float Client::GetBaseExpValueForKill(int conlevel, int target_tier, EQ::ItemInstance* upgrade_item) {
+	float exp_value   = 0.0f;
+	float norm_val 	  = GetItemStatValue(upgrade_item->GetItem());
+	float clamp_scale = 0.0f;
+
+	switch (conlevel) {
+	case ConsiderColor::Green:
+		clamp_scale = ((float)RuleI(Character, GreenModifier) / 100.0f);
+		exp_value = 1.0f;
+		break;
+	case ConsiderColor::LightBlue:
+		clamp_scale = ((float)RuleI(Character, LightBlueModifier) / 100.0f);
+		exp_value = 5.0f;
+		break;
+	case ConsiderColor::DarkBlue:
+		clamp_scale = ((float)RuleI(Character, BlueModifier) / 100.0f);
+		exp_value = 7.5f;
+		break;
+	case ConsiderColor::White:
+		clamp_scale = ((float)RuleI(Character, WhiteModifier) / 100.0f);
+		exp_value = 10.0f;
+		break;
+	case ConsiderColor::Yellow:
+		clamp_scale = ((float)RuleI(Character, YellowModifier) / 100.0f);
+		exp_value = 15.0f;
+		break;
+	case ConsiderColor::Red:
+		clamp_scale = ((float)RuleI(Character, RedModifier) / 100.0f);
+		exp_value = 25.0f;
+		break;
+	}
+
+	// Easter Handling
+	if (exp_value && upgrade_item->GetID() % 1000000 == 24131) {
+		if (target_tier == 1) {
+			return exp_value / 2.5f;
+		} else {
+			return exp_value / 10.0f;
+		}
+	}
+
+	exp_value = exp_value * clamp_scale;
+	exp_value = exp_value / (norm_val * 0.75f);
+
+	// Clamp based on tier
+	if (target_tier == 1) {
+		exp_value = EQ::Clamp(exp_value, RuleR(Custom, PowerSourceItemTier1RateFloor) * clamp_scale, 5.0f * clamp_scale);
+	}
+
+	if (target_tier == 2) {
+		exp_value = EQ::Clamp(exp_value, RuleR(Custom, PowerSourceItemTier2RateFloor) * clamp_scale, 1.0f * clamp_scale);
+	}
+
+	// exp_value = exp_value * (database.LootBuffEnabled() ? 1.5 : 1);
+
+	float exp_boost = XPRate / 100;
+
+	exp_value = exp_value * exp_boost;
+
+	LogDebug("tier: [{}], norm_val: [{}], exp_value [{}], conlevel [{}]", target_tier, norm_val, exp_value, conlevel);
+
+	return exp_value;
+}
+
+bool Client::AddItemExperience(EQ::ItemInstance* item, int conlevel) {
+	if (!item || conlevel == 0xFF) {
+		LogError("Attempted to add experience to an invalid item, or from an invalid source.");
+		return false;
+	}
+
+	EQ::ItemInstance* upgrade_item = item->GetUpgrade(database);
+	if (!upgrade_item) {
+		EQ::SayLinkEngine linker;
+		linker.SetLinkType(EQ::saylink::SayLinkItemInst);
+		linker.SetItemInst(item);
+		Message(Chat::Experience, "Your [%s] is fully upgraded.", linker.GenerateLink().c_str());
+
+		EjectItemFromSlot(EQ::invslot::slotPowerSource);
+		return false;
+	}
+
+	int   item_tier 		  = item->GetID() / 1000000;
+	EQ::ItemInstance* max_upgrade_item = item->GetMaxUpgrade(database);
+	float cur_item_experience = Strings::ToFloat(item->GetCustomData("Exp"), 0);
+	float new_item_experience = GetBaseExpValueForKill(conlevel, static_cast<int>(upgrade_item->GetID() / 1000000), max_upgrade_item);
+	float new_percentage = std::min(100.0f, cur_item_experience + new_item_experience);
+	safe_delete(max_upgrade_item);
+
+	// if (RuleB(Custom, GroupIncentiveProgram)) {
+	// 	if (zone->GetInstanceVersion() == RuleI(Custom, StaticInstanceVersion)) {
+	// 		int member_scale = GetGroup() ? std::max(0,(GetGroup()->GroupCountInZone() - 2)) : 0;
+	// 		if (member_scale > 0) {
+	// 			Message(Chat::Experience, fmt::format("Your item absorbs {}%% bonus energy due to your group Expedition!", member_scale).c_str());
+	// 			new_item_experience += (new_item_experience * (static_cast<float>(member_scale) / 100.0f));
+	// 			new_percentage = std::min(100.0f, cur_item_experience + new_item_experience);
+	// 		}
+	// 	}
+	// }
+
+	EQ::SayLinkEngine linker;
+	linker.SetLinkType(EQ::saylink::SayLinkItemInst);
+	linker.SetItemInst(item);
+
+	LogDebug("Raw Values: [{}] [{}] [{}]", cur_item_experience, new_item_experience, new_percentage);
+
+	if (new_percentage <= 5.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, emitting a very faint shimmer. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else if (new_percentage <= 10.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, emitting a faint shimmer. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else if (new_percentage <= 15.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, glowing faintly. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else if (new_percentage <= 20.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, glowing softly. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else if (new_percentage <= 25.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, glowing steadily. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else if (new_percentage <= 30.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, glowing with a gentle light. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else if (new_percentage <= 35.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, glowing with a soft light. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else if (new_percentage <= 40.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, glowing brightly. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else if (new_percentage <= 45.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, glowing intensely. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else if (new_percentage <= 50.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, shining steadily. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else if (new_percentage <= 55.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, shining brightly. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else if (new_percentage <= 60.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, shining intensely. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else if (new_percentage <= 65.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, radiating softly. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else if (new_percentage <= 70.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, radiating brightly. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else if (new_percentage <= 75.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, radiating intensely. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else if (new_percentage <= 80.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, shining brilliantly. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else if (new_percentage <= 85.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, shining with great power. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else if (new_percentage <= 90.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, radiating with great power. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else if (new_percentage <= 95.0f) {
+		Message(Chat::Experience, "Your [%s] absorbs energy, radiating with immense power. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	} else {
+		Message(Chat::Experience, "Your [%s] absorbs energy, radiating with overwhelming power. (%05.2f%%)", linker.GenerateLink().c_str(), new_percentage);
+	}
+
+	LogDebug("New Exp for Item [{}] is [{}]", linker.GenerateLink().c_str(), new_percentage);
+
+	item->SetCustomData("Exp", fmt::to_string(new_percentage));
+
+	if (new_percentage >= 100.0f) {
+		auto item_link = linker.GenerateLink().c_str();
+
+		// Build new item
+		for (int r = EQ::invaug::SOCKET_BEGIN; r <= EQ::invaug::SOCKET_END; r++) {
+			const EQ::ItemInstance *aug_i = item->GetAugment(r);
+			if (!aug_i) // no aug, try next slot!
+				continue;
+
+			upgrade_item->PutAugment(r, *item->GetAugment(r));
+		}
+
+		if (item->IsCharged()) {
+			upgrade_item->SetCharges(item->GetCharges());
+		} else {
+
+			upgrade_item->SetCharges(-1);
+		}
+
+		item = m_inv.PopItem(EQ::invslot::slotPowerSource);
+		if (PutItemInInventory(EQ::invslot::slotPowerSource, *upgrade_item, true)) {
+			SendSound();
+
+			EQ::SayLinkEngine linker2;
+			linker2.SetLinkType(EQ::saylink::SayLinkItemInst);
+			linker2.SetItemInst(upgrade_item);
+
+			auto upgrade_item_link = linker.GenerateLink().c_str();
+
+			Message(Chat::Experience, "Your [%s] has been upgraded into a [%s]!", item_link, upgrade_item_link);
+
+			if (parse->PlayerHasQuestSub(EVENT_EQUIP_ITEM_CLIENT)) {
+				const auto& export_string = fmt::format(
+					"{} {}",
+					upgrade_item->IsStackable() ? upgrade_item->GetCharges() : 1,
+					EQ::invslot::slotPowerSource
+				);
+				parse->EventPlayer(EVENT_EQUIP_ITEM_CLIENT, this, export_string, upgrade_item->GetItem()->ID);
+			}
+		}
+		else
+		{
+			//This item wasn't added to the inventory. Delete it.
+			safe_delete(upgrade_item);
+		}
+
+		safe_delete(item);
+	}
+	else
+	{
+		//We didn't end up using this item. Delete it.
+		safe_delete(upgrade_item);
+	}
+
+	EQ::ItemInstance* final_item = m_inv.GetItem(EQ::invslot::slotPowerSource);
+
+	if (final_item) { // wtf?
+		if (!final_item->IsAttuned()) {
+			final_item->SetAttuned(true);
+			linker.SetItemInst(final_item);
+			Message(Chat::Experience, "Your [%s] has become attuned to you.", linker.GenerateLink().c_str());
+			SendItemPacket(EQ::invslot::slotPowerSource, final_item, ItemPacketTrade);
+		}
+
+		database.UpdateInventorySlot(CharacterID(), final_item, EQ::invslot::slotPowerSource);
+
+		if (final_item->GetID() > 2000000) {
+			EjectItemFromSlot(EQ::invslot::slotPowerSource);
+		}
+	}
+
+	return true;
+}
+
 void Client::AddEXP(ExpSource exp_source, uint64 in_add_exp, uint8 conlevel, bool resexp, NPC* npc) {
 	if (!IsEXPEnabled()) {
 		return;
+	}
+
+	if (RuleB(Custom, PowerSourceItemUpgrade) && m_inv.GetItem(EQ::invslot::slotPowerSource) && exp_source == ExpSource::Kill && conlevel != 0xFF) {
+		if (!(GetRaid() && GetRaid()->RaidCount())) {
+			AddItemExperience(m_inv.GetItem(EQ::invslot::slotPowerSource), conlevel);
+		}
 	}
 
 	uint64 exp = 0;

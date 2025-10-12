@@ -2145,6 +2145,13 @@ bool Client::SwapItem(MoveItem_Struct* move_in) {
 
 					parse->EventPlayer(EVENT_UNEQUIP_ITEM_CLIENT, this, export_string, src_inst->GetItem()->ID);
 				}
+
+				if (RuleB(Custom, PowerSourceItemUpgrade) && src_slot_id == EQ::invslot::slotPowerSource) {
+					EQ::SayLinkEngine linker;
+					linker.SetLinkType(EQ::saylink::SayLinkItemInst);
+					linker.SetItemInst(src_inst);
+					Message(Chat::Experience, "You stop focusing your energies on improving your [%s].", linker.GenerateLink().c_str());
+				}
 			}
 
 			if (dst_inst) {
@@ -2160,6 +2167,13 @@ bool Client::SwapItem(MoveItem_Struct* move_in) {
 					);
 
 					parse->EventPlayer(EVENT_EQUIP_ITEM_CLIENT, this, export_string, dst_inst->GetItem()->ID);
+				}
+
+				if (RuleB(Custom, PowerSourceItemUpgrade) && src_slot_id == EQ::invslot::slotPowerSource) {
+					EQ::SayLinkEngine linker;
+					linker.SetLinkType(EQ::saylink::SayLinkItemInst);
+					linker.SetItemInst(dst_inst);
+					Message(Chat::Experience, "You begin to focus your energies on improving your [%s].", linker.GenerateLink().c_str());
 				}
 			}
 		}
@@ -2181,6 +2195,13 @@ bool Client::SwapItem(MoveItem_Struct* move_in) {
 
 					parse->EventPlayer(EVENT_UNEQUIP_ITEM_CLIENT, this, export_string, dst_inst->GetItem()->ID, &args);
 				}
+
+				if (RuleB(Custom, PowerSourceItemUpgrade) && dst_slot_id == EQ::invslot::slotPowerSource) {
+					EQ::SayLinkEngine linker;
+					linker.SetLinkType(EQ::saylink::SayLinkItemInst);
+					linker.SetItemInst(dst_inst);
+					Message(Chat::Experience, "You stop focusing your energies on improving your [%s].", linker.GenerateLink().c_str());
+				}
 			}
 
 			if (src_inst) {
@@ -2198,6 +2219,13 @@ bool Client::SwapItem(MoveItem_Struct* move_in) {
 					std::vector<std::any> args = { src_inst };
 
 					parse->EventPlayer(EVENT_EQUIP_ITEM_CLIENT, this, export_string, src_inst->GetItem()->ID, &args);
+				}
+
+				if (RuleB(Custom, PowerSourceItemUpgrade) && dst_slot_id == EQ::invslot::slotPowerSource) {
+					EQ::SayLinkEngine linker;
+					linker.SetLinkType(EQ::saylink::SayLinkItemInst);
+					linker.SetItemInst(src_inst);
+					Message(Chat::Experience, "You begin to focus your energies on improving your [%s].", linker.GenerateLink().c_str());
 				}
 			}
 		}
