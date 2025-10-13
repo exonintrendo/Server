@@ -28,10 +28,18 @@ SET
 	dotshielding = dotshielding * 2,
 	dsmitigation = dsmitigation * 2,
 	haste = haste * 2,
-	healamt = healamt * 2,
+	healamt = CASE
+		WHEN healamt > 0 THEN healamt * 2
+		WHEN awis > 0 THEN awis * 2
+		ELSE 0
+	END,
 	purity = purity * 2,
 	shielding = shielding * 2,
-	spelldmg = spelldmg * 2,
+	spelldmg = CASE
+		WHEN spelldmg > 0 THEN spelldmg * 2
+		WHEN aint > 0 THEN aint * 2
+		ELSE 0
+	END,
 	spellshield = spellshield * 2,
 	strikethrough = strikethrough * 2,
 	stunresist = stunresist * 2,
@@ -52,9 +60,16 @@ SET
 	asta = asta * 2,
 	astr = astr * 2,
 	awis = awis * 2,
-	hp = hp * 2,
+
+	hp = CASE
+		WHEN hp > 0 THEN hp * 2
+		ELSE 10
+	END,
 	regen = regen * 2,
-	mana = mana * 2,
+	mana = CASE
+		WHEN mana > 0 THEN mana * 2
+		ELSE 10
+	END,
 	manaregen = manaregen * 2,
 	endur = endur * 2,
 	enduranceregen = enduranceregen * 2,
@@ -66,13 +81,14 @@ SET
 	heroic_mr = CEILING(mr / 2),
 	heroic_pr = CEILING(pr / 2),
 	heroic_svcorrup = CEILING(svcorrup / 2),
-	heroic_agi = CEILING(agi / 2),
-	heroic_cha = CEILING(cha / 2),
-	heroic_dex = CEILING(dex / 2),
-	heroic_int = CEILING(int / 2),
-	heroic_sta = CEILING(sta / 2),
-	heroic_str = CEILING(str / 2),
-	heroic_wis = CEILING(wis / 2);
+
+	heroic_agi = CEILING(aagi / 2),
+	heroic_cha = CEILING(acha / 2),
+	heroic_dex = CEILING(adex / 2),
+	heroic_int = CEILING(aint / 2),
+	heroic_sta = CEILING(asta / 2),
+	heroic_str = CEILING(astr / 2),
+	heroic_wis = CEILING(awis / 2);
 
 -- Step 2: Insert the modified items into the original items table
 INSERT INTO items
