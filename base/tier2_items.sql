@@ -60,19 +60,19 @@ SET
 	enduranceregen = enduranceregen * 2,
 
 	-- Heroic stats are 20% of the tier1 CR value
-	heroic_cr = (cr * 2) * .2,
-	heroic_dr = (dr * 2) * .2,
-	heroic_fr = (fr * 2) * .2,
-	heroic_mr = (mr * 2) * .2,
-	heroic_pr = (pr * 2) * .2,
-	heroic_svcorrup = (svcorrup * 2) * .2,
-	heroic_agi = (agi * 2) * .2,
-	heroic_cha = (cha * 2) * .2,
-	heroic_dex = (dex * 2) * .2,
-	heroic_int = (int * 2) * .2,
-	heroic_sta = (sta * 2) * .2,
-	heroic_str = (str * 2) * .2,
-	heroic_wis = (wis * 2) * .2;
+	heroic_cr = CEILING(cr / 2),
+	heroic_dr = CEILING(dr / 2),
+	heroic_fr = CEILING(fr / 2),
+	heroic_mr = CEILING(mr / 2),
+	heroic_pr = CEILING(pr / 2),
+	heroic_svcorrup = CEILING(svcorrup / 2),
+	heroic_agi = CEILING(agi / 2),
+	heroic_cha = CEILING(cha / 2),
+	heroic_dex = CEILING(dex / 2),
+	heroic_int = CEILING(int / 2),
+	heroic_sta = CEILING(sta / 2),
+	heroic_str = CEILING(str / 2),
+	heroic_wis = CEILING(wis / 2);
 
 -- Step 2: Insert the modified items into the original items table
 INSERT INTO items
