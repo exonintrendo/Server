@@ -80,7 +80,7 @@ SET
 	heroic_fr = CEILING(fr / 2),
 	heroic_mr = CEILING(mr / 2),
 	heroic_pr = CEILING(pr / 2),
-	heroic_svcorrup = CEILING(svcorrup / 2),
+	heroic_svcorrup = CEILING(svcorruption / 2),
 
 	heroic_agi = CEILING(aagi / 2),
 	heroic_cha = CEILING(acha / 2),
