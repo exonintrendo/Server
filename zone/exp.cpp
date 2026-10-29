@@ -513,7 +513,7 @@ float Client::GetItemStatValue(const EQ::ItemData* item) {
 
 	float return_value = 0.0f;
 
-	if (item->ID % 1000000 == 150000) {
+	if (item->ID % 200000 == 150000) {
 		return 5.0f;
 	}
 
@@ -605,7 +605,7 @@ float Client::GetBaseExpValueForKill(int conlevel, int target_tier, EQ::ItemInst
 	}
 
 	// Easter Handling
-	if (exp_value && upgrade_item->GetID() % 1000000 == 24131) {
+	if (exp_value && upgrade_item->GetID() % 200000 == 24131) {
 		if (target_tier == 1) {
 			return exp_value / 2.5f;
 		} else {
@@ -653,10 +653,10 @@ bool Client::AddItemExperience(EQ::ItemInstance* item, int conlevel) {
 		return false;
 	}
 
-	int   item_tier 		  = item->GetID() / 1000000;
+	int   item_tier 		  = item->GetID() / 200000;
 	EQ::ItemInstance* max_upgrade_item = item->GetMaxUpgrade(database);
 	float cur_item_experience = Strings::ToFloat(item->GetCustomData("Exp"), 0);
-	float new_item_experience = GetBaseExpValueForKill(conlevel, static_cast<int>(upgrade_item->GetID() / 1000000), max_upgrade_item);
+	float new_item_experience = GetBaseExpValueForKill(conlevel, static_cast<int>(upgrade_item->GetID() / 200000), max_upgrade_item);
 	float new_percentage = std::min(100.0f, cur_item_experience + new_item_experience);
 	safe_delete(max_upgrade_item);
 

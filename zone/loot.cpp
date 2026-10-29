@@ -272,15 +272,15 @@ uint32 NPC::DoUpgradeLoot(uint32 itemID) {
 	if (RuleB(Custom, DoItemUpgrades)) {
 		zone->random.Reseed();
 		uint32 roll = zone->random.Real(0.0, 100.0);
-		uint32 newID = itemID % 1000000;
+		uint32 newID = itemID % 200000;
 
 		// TODO: Affix system will need to update this
-		uint32 currentTier = itemID / 1000000;
+		uint32 currentTier = itemID / 200000;
 
 		if (roll <= RuleR(Custom, Tier2ItemDropRate) && currentTier < 2) {
-			newID += 2000000;
+			newID += 400000;
 		} else if (roll <= RuleR(Custom, Tier1ItemDropRate) && currentTier < 1) {
-			newID += 1000000;
+			newID += 200000;
 		}
 
 		if (database.GetItem(newID) && newID > itemID) {
@@ -309,7 +309,7 @@ void NPC::AddLootDrop(
 		return;
 	}
 
-	if (RuleB(Custom, DoItemUpgrades) && item2->ID <= 1000000 && !IsPet()) {
+	if (RuleB(Custom, DoItemUpgrades) && item2->ID <= 200000 && !IsPet()) {
 		item2 = database.GetItem(DoUpgradeLoot(item2->ID));
 	}
 

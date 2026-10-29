@@ -822,7 +822,7 @@ const int EQ::ItemInstance::GetBaseID() const
 	if (!m_item)
 		return 0;
 
-	return GetOriginalID() % 1000000;
+	return GetOriginalID() % 200000;
 }
 
 
@@ -831,11 +831,11 @@ const int EQ::ItemInstance::GetItemTier() const
 	if (!m_item)
 		return 0;
 
-	return static_cast<int64>(m_item->ID / 1000000);
+	return static_cast<int64>(m_item->ID / 200000);
 }
 
 EQ::ItemInstance* EQ::ItemInstance::GetUpgrade(SharedDatabase &database) {
-	auto new_item = database.CreateItem(GetOriginalID() + 1000000);
+	auto new_item = database.CreateItem(GetOriginalID() + 200000);
 
 	if (new_item) {
 		return new_item;

@@ -33,9 +33,9 @@ ENDIF (EQEMU_BUILD_STATIC)
 
 
 # Requires libgoogle-perftools-dev google-perftools packages for linux (debian)
-IF(EQEMU_ADD_PROFILER)
-	SET(CMAKE_EXE_LINKER_FLAGS "-Wl,--no-as-needed,-lprofiler,--as-needed")
-ENDIF(EQEMU_ADD_PROFILER)
+# IF(EQEMU_ADD_PROFILER)
+# 	SET(CMAKE_EXE_LINKER_FLAGS "-Wl,--no-as-needed,-lprofiler,--as-needed")
+# ENDIF(EQEMU_ADD_PROFILER)
 
 IF(USE_MAP_MMFS)
 	ADD_DEFINITIONS(-DUSE_MAP_MMFS)

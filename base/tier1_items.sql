@@ -14,7 +14,7 @@
 --   - and I just saw an example that counters this thought, where original base damage was 13 and tier 1 attack and accuracy were added at 2. Now they COULD be calculated on a combination of str,dex,agi,sta
 
 -- This SQL file contains queries to find specific items in the database, create new versions of those items with modified column values, and insert them into the items table.
-DELETE FROM items WHERE id >= 1000000;
+DELETE FROM items WHERE id >= 200000;
 
 -- Step 1: Create a temporary table to hold the modified items
 CREATE TEMPORARY TABLE temp_tier1_items AS
@@ -24,13 +24,13 @@ FROM
     items
 WHERE
     -- All equippable items that are not already tiered (IDs less than 2,000,000)
-	id < 1000000 AND
+	id < 200000 AND
 	(slots & (1 | 2 | 4 | 8 | 16 | 32 | 64 | 128 | 256 | 512 | 1024 | 2048 | 4096 | 8192 | 16384 | 32768 | 65536 | 131072 | 262144 | 524288 | 1048576)) > 0;
 
 
 UPDATE temp_tier1_items
 SET
-    id = id + 1000000,
+    id = id + 200000,
 	name = CONCAT(name, ' (Enchanted)'),
 
     damage = damage * 2,
